@@ -171,6 +171,8 @@ class Main : ComponentActivity() {
         // a TV never stands upright: the manifest's portrait is the phone's
         Device.tv = isTv(this)
         if (isTv(this)) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        // a tablet turns as it's held (the manifest no longer pins the app upright); a phone stays upright
+        else requestedOrientation = homeOrientation(this)
         enableEdgeToEdge()
         Lyrics.start(this)
         Moments.start(this)
@@ -322,6 +324,10 @@ sealed interface Page {
     data class Version(val song: Song) : Page
     data class Path(val song: Song) : Page
     data object Loved : Page
+    /** Recently played (Spot.kt): what the player wrote down, newest first. */
+    data object History : Page
+    /** A place (radio, podcasts, discover) opened as a page from home or search (Spot.kt). */
+    data class Place(val key: String) : Page
     data object Year : Page
     data object Mapped : Page
     /** The charts (ChartsPage), and one of them. */
@@ -409,6 +415,13 @@ private fun App() {
     val opened by Import.incoming.collectAsState()
     LaunchedEffect(opened) { if (opened != null && pages.stack.lastOrNull() != Page.Import) pages.open(Page.Import) }
     var playerUp by rememberSaveable { mutableStateOf(false) }
+    // ink music's own player (lyrics, the queue, the sound), opened from now playing's "more"
+    var classicUp by rememberSaveable { mutableStateOf(false) }
+    BackHandler(classicUp) { classicUp = false }
+    // the Spotify-style places along the foot (Spot.kt); a TV keeps ink music's own library and rail
+    var place by rememberSaveable { mutableStateOf(Spot.HOME) }
+    val goPlace: (String) -> Unit = { p -> playerUp = false; classicUp = false; while (pages.stack.isNotEmpty()) pages.stack.removeAt(pages.stack.lastIndex); place = p }
+    BackHandler(!onTv() && pages.stack.isEmpty() && !playerUp && place != Spot.HOME) { place = Spot.HOME }
     // what plays on another device, opened from its bar ([RemotePlayerPage])
     var remoteUp by remember { mutableStateOf(false) }
     BackHandler(playerUp) { playerUp = false }
@@ -432,8 +445,9 @@ private fun App() {
         val frost = rememberHazeState()
         var foot by remember { mutableStateOf(0.dp) }
         val density = LocalDensity.current
+        val railed = wide()
         CompositionLocalProvider(LocalFoot provides foot) {
-            Box(Modifier.fillMaxSize().hazeSource(frost)) {
+            Box(Modifier.fillMaxSize().padding(start = if (railed) Spot.RAIL else 0.dp).hazeSource(frost)) {
                 // the library stays built under the pages (never thrown away to show one)
                 // a TV: the library under a page (or the player) takes no focus, and the remote starts afresh on what's
                 // in front (its focus was left on the cover that opened it, under the page)
@@ -445,7 +459,16 @@ private fun App() {
                 TvRefocus(pages.stack.size, playerUp, after = Motion.ENTER + 320L) { if (playerUp) null else if (pages.stack.isEmpty()) libraryFocus else pageFocus }
                 Box(if (tv) Modifier.covered(covered, libraryFocus) else Modifier) {
                     CompositionLocalProvider(LocalTvStart provides libraryFocus) {
-                        LibraryPage(pages, backHome = pages.stack.isEmpty() && !playerUp, onPlayer = { playerUp = true })
+                        if (tv) LibraryPage(pages, backHome = pages.stack.isEmpty() && !playerUp, onPlayer = { playerUp = true })
+                        // the Spotify-style places: home (ink music's listen under a new head), search, your library
+                        else androidx.compose.animation.Crossfade(place, animationSpec = tween(Motion.FADE), label = "place") { pl ->
+                            when (pl) {
+                                Spot.SEARCH -> SpotSearch(pages, bars.asPaddingValues().calculateTopPadding(), foot)
+                                Spot.LIBRARY -> LibraryPage(pages, backHome = pages.stack.isEmpty() && !playerUp, onPlayer = { playerUp = true }, spot = true)
+                                else -> ListenPage(pages, PaddingValues(top = bars.asPaddingValues().calculateTopPadding() + 4.dp, bottom = foot + 24.dp),
+                                    rememberLazyListState(), head = { SpotHomeHead(pages, goPlace) })
+                            }
+                        }
                     }
                 }
                 // the pages too, while the player is up over them
@@ -516,6 +539,8 @@ private fun App() {
                         is Page.Version -> VersionPage(p.song, pages)
                         is Page.Path -> PathPage(p.song, pages)
                         Page.Loved -> LovedPage(pages)
+                        Page.History -> HistoryPage(pages)
+                        is Page.Place -> PlacePage(p.key, pages)
                         Page.Year -> YearPage(pages)
                         Page.Mapped -> MappedPage(pages)
                         Page.ChartsAll -> ChartsPage(pages)
@@ -553,7 +578,8 @@ private fun App() {
         // only for the sink itself: a second on, it's stopped and the mini player's own rule keeps it away (left till
         // playing was seen to start, a start not seen kept it hidden while a song played)
         LaunchedEffect(stopping) { if (stopping) { delay(1_000); stopping = false } }
-        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { foot = with(density) { it.height.toDp() } }) {
+        if (railed) SpotRail(place, goPlace, onSettings = { pages.open(Page.Settings) }, Modifier.align(Alignment.CenterStart))
+        Box(Modifier.align(Alignment.BottomCenter).padding(start = if (railed) Spot.RAIL else 0.dp).onSizeChanged { foot = with(density) { it.height.toDp() } }) {
             // a TV: only while something plays; paused or stopped it was in the way (2026-11-03), and "now
             // playing" at the top is the way back to the player
             val playingNow = Playback.now.collectAsState().value?.playing == true
@@ -570,9 +596,12 @@ private fun App() {
                     if (!onTv() && elsewhere?.playing == true) RemoteMini(frost, elsewhere, onOpen = { remoteUp = true })
                     // a newer build, wherever you are (the editions', 2026-11-21)
                     if (!onTv()) UpdateBar()
-                    MiniPlayer(frost, onOpen = { playerUp = true })
+                    if (onTv()) MiniPlayer(frost, onOpen = { playerUp = true })
+                    else { SpotMini(onOpen = { playerUp = true }); if (!railed) SpotNavBar(place, goPlace) else Spacer(Modifier.navigationBarsPadding()) }
                 }
             }
+            // nothing playing: the places' bar still along the foot
+            else if (!onTv() && !picking && !railed) SpotNavBar(place, goPlace)
         }
         androidx.compose.animation.AnimatedVisibility(
             playerUp,
@@ -582,7 +611,20 @@ private fun App() {
             exit = if (stopping) slideOutVertically(tween(STOP_MS, easing = Motion.expo)) { it } + fadeOut(tween(STOP_MS, delayMillis = STOP_MS / 2))
                 else if (Moves.less.value) fadeOut(tween(Motion.EXIT))
                 else slideOutVertically(tween(260, easing = androidx.compose.animation.core.FastOutLinearInEasing)) { it },
-        ) { PlayerPage(onClose = { playerUp = false }, onOpen = { playerUp = false; pages.open(it); if (it == Page.Find) OnAirSong.take()?.let { q -> pages.query = q } }, onStop = { stopping = true; playerUp = false }) }
+        ) {
+            if (onTv()) PlayerPage(onClose = { playerUp = false }, onOpen = { playerUp = false; pages.open(it); if (it == Page.Find) OnAirSong.take()?.let { q -> pages.query = q } }, onStop = { stopping = true; playerUp = false })
+            else SpotPlayer(onClose = { playerUp = false }, onMore = { classicUp = true })
+        }
+        // ink music's own player over now playing: lyrics, the queue, the sound, speakers, the sleep timer
+        androidx.compose.animation.AnimatedVisibility(
+            classicUp && !onTv(),
+            enter = slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 380f)) { it } + fadeIn(tween(90)),
+            exit = slideOutVertically(tween(260, easing = androidx.compose.animation.core.FastOutLinearInEasing)) { it },
+        ) {
+            PlayerPage(onClose = { classicUp = false },
+                onOpen = { classicUp = false; playerUp = false; pages.open(it); if (it == Page.Find) OnAirSong.take()?.let { q -> pages.query = q } },
+                onStop = { classicUp = false; stopping = true; playerUp = false })
+        }
         val remote = Everywhere.remote.collectAsState().value
         LaunchedEffect(remote == null) { if (remote == null) remoteUp = false }
         androidx.compose.animation.AnimatedVisibility(
@@ -604,23 +646,29 @@ private fun App() {
  * covers scrolling keeps its own.
  */
 @Composable
-private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () -> Unit = {}) {
+private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () -> Unit = {}, spot: Boolean = false) {
     val albums by Library.albums.collectAsState()
     val songs by Library.songs.collectAsState()
     val read by Library.read.collectAsState()
-    var tab by rememberSaveable { mutableStateOf("listen") }
+    var tab by rememberSaveable { mutableStateOf(if (spot) "lists" else "listen") }
     // nothing on the phone or a server: no records, artists or songs to show; but your uploads to YouTube Music are your
     // own music too, so they have songs (2026-11-17)
     // INK: ink weekly, ink radio and everything people picked, one place (explore till 2026-10-29)
     val uploaded by YouTubeAccount.uploads.collectAsState()
-    val tabs = if (songs.isNotEmpty()) listOf("listen", "ink", "albums", "artists", "songs", "radio", "podcasts", "lists")
+    val tabs = if (spot) {
+            // your library (the Spotify-style rebuild): playlists first, then what's yours; listen is home, the rest are search's
+            if (songs.isNotEmpty()) listOf("lists", "albums", "artists", "songs", "podcasts")
+            else if (uploaded.isNotEmpty()) listOf("lists", "songs", "podcasts")
+            else listOf("lists", "podcasts")
+        }
+        else if (songs.isNotEmpty()) listOf("listen", "ink", "albums", "artists", "songs", "radio", "podcasts", "lists")
         else if (uploaded.isNotEmpty()) listOf("listen", "ink", "songs", "radio", "podcasts", "lists")
         else listOf("listen", "ink", "radio", "podcasts", "lists")
     val pager = rememberPagerState(tabs.indexOf(tab).coerceAtLeast(0)) { tabs.size }
     // the places' menu, dropped down from the place's word
     var menu by remember { mutableStateOf(false) }
     // the tab row follows a swipe; a tab tapped goes there on ink's curve
-    LaunchedEffect(pager, tabs) { snapshotFlow { pager.currentPage }.collect { tab = tabs.getOrElse(it) { "listen" } } }
+    LaunchedEffect(pager, tabs) { snapshotFlow { pager.currentPage }.collect { tab = tabs.getOrElse(it) { tabs[0] } } }
     LaunchedEffect(tabs) { pager.scrollToPage(tabs.indexOf(tab).coerceAtLeast(0)) }
     // find's "more stations": radio, its words looked for there
     val toRadio by RadioAsk.go.collectAsState()
@@ -925,7 +973,9 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     if (tv) TvRail(tabs, tab, onPlace = { tab = it }, placeIn = placeIn, onFind = { pages.open(Page.Find) }, onPlayer = onPlayer,
         onSettings = { pages.open(Page.Settings) }, onYear = { pages.open(Page.Year) }, foot = foot)
     // the tab row on black; what scrolls up toward it softens just under it (not on a TV: the rail has the places)
-    if (!tv) Column(Modifier.fillMaxWidth().onSizeChanged { head = with(density) { it.height.toDp() } }) {
+    if (!tv && spot) SpotLibraryHead(tabs, tab, onTab = { i -> scope.launch { pager.animateScrollToPage(i, animationSpec = tween(Motion.ENTER, easing = Motion.expo)) } },
+        pages, Modifier.onSizeChanged { head = with(density) { it.height.toDp() } + BAND })
+    else if (!tv) Column(Modifier.fillMaxWidth().onSizeChanged { head = with(density) { it.height.toDp() } }) {
       Column(Modifier.fillMaxWidth().background(Ink.black).windowInsetsPadding(bars)) {
         // the place you're on, one big word (2026-10-28: the row of words got crowded at six); a tap drops
         // every place down as big words, ink's menu (no hamburger: a word where an icon would go). Find stays put.
@@ -1035,11 +1085,11 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
     // Android's rotation lock is kept): turned sideways they're the covers to flick through, the whole screen;
     // upright again, the grid as it was
     val activity = LocalContext.current as? android.app.Activity
-    val onRecords = tab == "albums" && backHome
-    if (!onTv()) androidx.compose.runtime.DisposableEffect(onRecords) {
-        activity?.requestedOrientation = if (onRecords) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
-            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        onDispose { activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+    val onRecords = tab == "albums" && backHome && !spot
+    if (!onTv() && !spot) androidx.compose.runtime.DisposableEffect(onRecords) {
+        val home = activity?.let { homeOrientation(it) } ?: android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        activity?.requestedOrientation = if (onRecords) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER else home
+        onDispose { activity?.requestedOrientation = home }
     }
     if (onRecords && sideways()) {
         LaunchedEffect(Unit) { Hints.did(Hints.TURN) }

@@ -45,95 +45,63 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
-// The look: black, warm white ink, brightness for selection, album art the only colour.
-// NEON COAST theme (an unofficial build): a Miami-at-night look. Midnight for the black, neon pink for the ink,
-// neon teal for what's secondary, every headline lit like a sunset and glowing; scanlines over it all.
+// The look (2026-12, the Spotify-style rebuild): near-black, white type in a clean bold sans, grey for what's secondary,
+// one green accent for what's on (play, the heart, the tab you're on), cards a step lighter than the page.
 object Ink {
-    val black = Color(0xFF0F0820)                 // midnight (was Color.Black)
+    val black = Color(0xFF121212)                 // the page
     /** [black] as an ARGB int, for pictures drawn pixel by pixel (the dither's off dots). */
-    const val blackArgb: Int = 0xFF0F0820.toInt()
-    val ink = Color(0xFFFF6FB5)                   // neon pink (was 0xFFF1F0EC, warm white)
-    /** The second neon: what's secondary is teal, not the ink dimmed. */
-    val teal = Color(0xFF4FF0E0)
+    const val blackArgb: Int = 0xFF121212.toInt()
+    val ink = Color(0xFFFFFFFF)                   // type
+    /** The accent: play, the heart, the tab you're on. */
+    val accent = Color(0xFF1FD15F)
+    /** (kept for what drew in the second neon: now the secondary grey) */
+    val teal = Color(0xFFB3B3B3)
     /** Bright light (the light sensor: sunlight): the dim words a step brighter, so they read outdoors. */
     var sun by androidx.compose.runtime.mutableStateOf(false)
-    val mid get() = teal.copy(alpha = if (sun) 1f else .86f)    // hover / secondary: teal
-    val dim get() = ink.copy(alpha = if (sun) .62f else .44f)   // unselected
-    val line = teal.copy(alpha = .22f)  // hairlines, teal
-    val plate = Color(0xFF221238)                 // dusk (was 0xFF141414)
+    val mid get() = Color(0xFFB3B3B3).copy(alpha = if (sun) 1f else .92f)   // secondary
+    val dim get() = Color(0xFFFFFFFF).copy(alpha = if (sun) .62f else .45f)  // unselected
+    val line = Color(0xFF2A2A2A)                  // hairlines
+    val plate = Color(0xFF282828)                 // cards, raised panels
+    /** A card on the page, a step lighter than [black]. */
+    val card = Color(0xFF1E1E1E)
 }
 
-/** The sunset every headline in the ink is lit with, left to right: hot pink, coral, gold. */
-val Sunset: androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
-    listOf(Color(0xFFFF3EA5), Color(0xFFFF7A59), Color(0xFFFFC94D)),
-)
-private val Glow = Color(0xFFFF3EA5)
+/** What drew a sunset now draws plain white (headlines) — kept as a brush so every use of it follows. */
+val Sunset: androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.SolidColor(Color(0xFFFFFFFF))
 
-// Two fonts, never a third: Anton UPPERCASE (in archivo_black.ttf's place), Chakra Petch lowercase (in silkscreen.ttf's).
-// Both SIL Open Font License; the names kept so every use of them (the widget, the share cards) follows.
-val Archivo = FontFamily(Font(R.font.archivo_black))
-val Pixel = FontFamily(Font(R.font.silkscreen))
+// Clean sans, the phone's own (Roboto on most Androids): bold for headlines, regular for the rest. The two names are
+// kept, so every use of them follows.
+val Archivo = FontFamily.SansSerif
+val Pixel = FontFamily.SansSerif
 
 private val tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)
 
-/**
- * A headline. In the ink it's lit with the [Sunset] and glows pink; in any other colour it's that colour with a
- * faint glow of it. No glow when the phone moves less (a glow is a blur, each time the words are drawn).
- */
-fun headline(size: TextUnit, color: Color = Ink.ink): TextStyle {
-    val lit = color == Ink.ink
-    val glow = if (Moves.less.value) null else androidx.compose.ui.graphics.Shadow(
-        color = if (lit) Glow.copy(alpha = .7f) else color.copy(alpha = color.alpha * .45f),
-        offset = Offset.Zero,
-        blurRadius = (size.value * .7f).coerceIn(6f, 60f),
-    )
-    return if (lit) TextStyle(
-        brush = Sunset, fontFamily = Archivo, fontSize = size, shadow = glow,
-        letterSpacing = 0.015.em, lineHeight = 1.0.em, lineHeightStyle = tight,
-    ) else TextStyle(
-        color = color, fontFamily = Archivo, fontSize = size, shadow = glow,
-        letterSpacing = 0.015.em, lineHeight = 1.0.em, lineHeightStyle = tight,
-    )
-}
-
-fun pixel(size: TextUnit, color: Color = Ink.ink) = TextStyle(
-    fontFamily = Pixel, fontSize = readable(size), color = color, lineHeight = 1.4.em, letterSpacing = 0.03.em,
+/** A headline: bold sans, white unless told otherwise. */
+fun headline(size: TextUnit, color: Color = Ink.ink): TextStyle = TextStyle(
+    color = color, fontFamily = Archivo, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+    fontSize = size * .82f, letterSpacing = (-0.01).em, lineHeight = 1.12.em, lineHeightStyle = tight,
 )
 
-/** NEON COAST's names for ink music's places: only the words shown change, never the places' own keys. */
+fun pixel(size: TextUnit, color: Color = Ink.ink) = TextStyle(
+    fontFamily = Pixel, fontSize = readable(size), color = color, lineHeight = 1.35.em,
+)
+
+/** Plain names for the places (the keys stay ink music's own). */
 fun placeName(key: String): String = when (key) {
-    "listen" -> "cruise"
-    "ink" -> "the scene"
-    "albums" -> "records"
-    "artists" -> "crews"
-    "songs" -> "tracks"
-    "radio" -> "airwaves"
-    "podcasts" -> "talk radio"
-    "lists" -> "mixtapes"
+    "listen" -> "home"
+    "ink" -> "discover"
+    "albums" -> "albums"
+    "artists" -> "artists"
+    "songs" -> "songs"
+    "radio" -> "radio"
+    "podcasts" -> "podcasts"
+    "lists" -> "playlists"
     else -> key
 }
 
-/**
- * NEON COAST over everything: a tape's scanlines, and the sunset's glow low on the screen. It only draws (nothing
- * under it loses a touch), in a layer of its own, so it's drawn again only when the screen's size changes.
- */
+/** (the scanlines and the glow are gone with the rebuild: nothing is drawn over the app) */
 @Composable
-fun NeonCoastOverlay(modifier: Modifier) {
-    Canvas(modifier.graphicsLayer { }) {
-        val h = size.height
-        val w = size.width
-        drawRect(
-            androidx.compose.ui.graphics.Brush.verticalGradient(
-                0f to Color.Transparent, .78f to Color.Transparent, 1f to Glow.copy(alpha = .13f),
-                startY = 0f, endY = h,
-            ),
-        )
-        val step = 4.dp.toPx().coerceAtLeast(3f)
-        val dark = Color.Black.copy(alpha = .10f)
-        var y = 0f
-        while (y < h) { drawLine(dark, Offset(0f, y), Offset(w, y), strokeWidth = 1f); y += step }
-    }
-}
+fun NeonCoastOverlay(modifier: Modifier) {}
 
 /**
  * Silkscreen's pixels blur together below 12 sp (2026-10-25: the small words were hard to

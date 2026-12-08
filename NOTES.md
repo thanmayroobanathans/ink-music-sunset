@@ -1,3 +1,7 @@
+- A new look, Spotify-style: Home, Search and Your Library along the bottom (a side rail on tablets), a rounded mini player in the song's colour, and a new Now Playing screen (tap ••• for lyrics, the queue and the sound)
+- Recently played: every song you've listened to, by day (the clock icon on Home, Search or Your Library)
+- Tablets turn sideways and lay out wide
+- Music keeps playing with the screen locked: no more song starting over every few seconds
 - Playlists on your phone, no sign-in: Lists → + new playlist, or hold any song → add to playlist
 - Updates come faster: looked for every time you open the app, a notification when one's ready, and a bar over the player wherever you are
 - Updates install by themselves when nothing's playing (Settings → updates ask first, to turn it off)

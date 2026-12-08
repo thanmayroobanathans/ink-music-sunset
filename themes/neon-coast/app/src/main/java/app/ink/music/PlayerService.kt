@@ -682,7 +682,9 @@ class PlayerService : MediaLibraryService() {
             .setMediaSourceFactory(clippable)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)   // headphones out: pause
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            // the network held awake as well as the CPU while it plays (2026-12: with only the CPU's, a locked phone let its
+            // wifi doze, the stream broke off a few seconds into what was buffered, and the song came back again and again)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         // what's added with shuffle on comes next or last, not anywhere
         player.setShuffleOrder(Shuffle(IntArray(0), next = { playNext.also { playNext = false } }))
@@ -767,6 +769,9 @@ class PlayerService : MediaLibraryService() {
                 if (tries > 2) return
                 retried[id] = tries
                 YouTubeMusic.refused(id)
+                // what was kept of the old stream let go first: the stream found again can be another format, and its bytes
+                // carried on from the old one's were noise to the player (it began the song again, and again)
+                StreamCache.forget(this@PlayerService, id)
                 player.prepare()
             }
 

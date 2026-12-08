@@ -161,7 +161,7 @@ object Listen {
  * on youtube music, from artists you love, new on your server, from your records, and radio.
  */
 @Composable
-fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
+fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState, head: (@Composable () -> Unit)? = null) {
     val ctx = LocalContext.current
     val seeds by Seeds.artists.collectAsState()
     val indie by Listen.indie.collectAsState()
@@ -443,7 +443,9 @@ fun ListenPage(pages: Pages, pad: PaddingValues, state: LazyListState) {
     if (Listen.shownAt == 0L) Listen.shownAt = android.os.SystemClock.uptimeMillis()
     androidx.compose.runtime.CompositionLocalProvider(LocalOpened provides Listen.shownAt) {
     LazyColumn(state = state, contentPadding = PaddingValues(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())) {
-        item { Column(Modifier.cascade(0)) {
+        // the Spotify-style home's own head in place of the greeting (Spot.kt)
+        if (head != null) item(key = "spotHead") { head() }
+        else item { Column(Modifier.cascade(0)) {
             Row(Modifier.padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     BasicText(Listen.greeting(), style = headline(40.sp), maxLines = 2)

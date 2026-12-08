@@ -282,7 +282,7 @@ fun WatchPage(c: MusicVideos.Clip, list: List<MusicVideos.Clip>, pages: Pages) {
         onDispose {
             if (pages.stack.lastOrNull() !is Page.Watch && !tv) {
                 Wide.turn = Wide.Turn.FOLLOW
-                activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                activity?.let { it.requestedOrientation = homeOrientation(it) }
             }
         }
     }

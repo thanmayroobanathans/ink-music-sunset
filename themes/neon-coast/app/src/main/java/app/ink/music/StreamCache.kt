@@ -30,6 +30,12 @@ object StreamCache {
         }
     }.onFailure { android.util.Log.w("ink-cache", "no keeping: $it") }.getOrNull()?.also { cache = it }
 
+    /** A song's kept stream let go (its stream failed, and is found again: the new one may not match it byte for byte). */
+    fun forget(c: Context, id: String) {
+        val key = "ytm://" + id.removePrefix("y")
+        runCatching { cache(c)?.removeResource(key) }.onFailure { android.util.Log.w("ink-cache", "couldn't let $key go: $it") }
+    }
+
     /** [upstream] (the player's own: the stream found as it starts), with YouTube Music's songs kept as they come. */
     fun factory(c: Context, upstream: DataSource.Factory): DataSource.Factory {
         val kept = cache(c) ?: return upstream
