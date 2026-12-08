@@ -1280,7 +1280,7 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
             val who = when {
                 d.startsWith("c2.android.") || d.startsWith("OMX.google.") -> "android's ${h.codec} decoder"
                 d.startsWith("c2.sec.") || d.startsWith("OMX.SEC.") -> "samsung's ${h.codec} decoder"
-                d.contains("ffmpeg", true) || d.contains("lib", true) -> "ink music's own ${h.codec} decoder"
+                d.contains("ffmpeg", true) || d.contains("lib", true) -> "neon coast's own ${h.codec} decoder"
                 else -> d.lowercase()
             }
             steps += "decoded" to who + (h.outBits.takeIf { it > 0 }?.let { ", to ${if (it == 32) "32 bit float" else "$it bit"}" } ?: "")
@@ -1296,16 +1296,16 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
         }
         // ink music's own way to the DAC: android set aside, the DAC's own word on its clock and any gaps
         if (h.slot > 0) {
-            steps += "to the dac" to "ink music's own driver · ${h.slot} bit · ${k(h.outRate)}" + if (h.eq.isEmpty()) "\nevery sample the number it was in the file" else ""
+            steps += "to the dac" to "neon coast's own driver · ${h.slot} bit · ${k(h.outRate)}" + if (h.eq.isEmpty()) "\nevery sample the number it was in the file" else ""
             acts["to the dac"] = "exact: off" to { exactOn = false; Playback.exact(ctx, false) }
-            steps += "android" to "set aside: ink music drives the dac itself"
+            steps += "android" to "set aside: neon coast drives the dac itself"
             if (h.clock > 0) steps += "the dac's clock" to "%.1f hz, as the dac says it, a thousand times a second".format(java.util.Locale.ROOT, h.clock)
             steps += "gaps" to if (h.dropouts == 0) "none" else "${h.dropouts}: a moment the music didn't come in time (the ${Device.word} busy, or the stream slow)"
         } else if (h.outRate > 0) steps += "to android" to "${if (h.outBits == 32) "32 bit float" else "${h.outBits} bit"} · ${k(h.outRate)}"
         // exact's word with a usb dac in (or exact on, to turn it off): without one it would only rest the rest
         if (h.slot == 0 && (h.kind == "usb" || exactOn)) acts["android"] = (if (exactOn) "exact: off" else "exact to a dac") to { exactOn = !exactOn; Playback.exact(ctx, exactOn) }
         if (h.slot == 0 && h.exclusive > 0) {
-            steps += "android" to "opened your player's own output for ink music alone, at ${k(h.exclusive)}: no mixer, no resampling"
+            steps += "android" to "opened your player's own output for neon coast alone, at ${k(h.exclusive)}: no mixer, no resampling"
             steps += "gaps" to if (h.dropouts == 0) "none" else "${h.dropouts}: a moment the music didn't come in time (the ${Device.word} busy, or the stream slow)"
         } else if (h.slot == 0) steps += "android" to when {
             h.exact.startsWith("yes") -> "steps aside: bit-perfect to the dac"
@@ -1347,9 +1347,9 @@ private fun SignalPath(n: Now, onClose: () -> Unit) {
         }
         n.device.isNotEmpty() -> "the phone hands it on; what happens next is the speaker's"
         h == null -> ""
-        h.exclusive > 0 && h.exclusive == h.rate -> "yes: at its own rate, the output ink music's alone; android's mixer kept out (what the dac's own chip does, its maker knows)"
+        h.exclusive > 0 && h.exclusive == h.rate -> "yes: at its own rate, the output neon coast's alone; android's mixer kept out (what the dac's own chip does, its maker knows)"
         h.slot > 0 && h.eq.isNotEmpty() -> "close: your equalizer shapes it, in 64 bit; nothing else touches it. no mixer, no resampling, at its own rate straight to your dac"
-        h.slot > 0 && h.dropouts > 0 -> "yes, but ${h.dropouts} ${if (h.dropouts == 1) "gap" else "gaps"}: every sample as in the file, at its own rate, by ink music's own driver; the music didn't come in time ${if (h.dropouts == 1) "once" else "${h.dropouts} times"}"
+        h.slot > 0 && h.dropouts > 0 -> "yes, but ${h.dropouts} ${if (h.dropouts == 1) "gap" else "gaps"}: every sample as in the file, at its own rate, by neon coast's own driver; the music didn't come in time ${if (h.dropouts == 1) "once" else "${h.dropouts} times"}"
         h.slot > 0 -> "yes: every sample as in the file, at its own rate, straight to your dac. android never touched it"
         h.exact.startsWith("yes") && h.bits > 16 && h.outBits in 1..16 -> "close: bit-perfect to your dac, but ${h.bits} bit made 16 on the way"
         h.exact.startsWith("yes") -> "yes: ${h.exact.removePrefix("yes ")} to your dac, untouched"

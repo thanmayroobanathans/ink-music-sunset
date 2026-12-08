@@ -196,9 +196,7 @@ private fun DrawScope.drawIco(ico: Ico, c: Color, on: Boolean) {
 /** An icon you can tap, with a comfortable touch area round it. */
 @Composable
 fun IconButton(ico: Ico, color: Color = Ink.ink, size: Dp = 24.dp, modifier: Modifier = Modifier, on: Boolean = false, onClick: () -> Unit) {
-    Box(modifier.size(size + 20.dp).clip(CircleShape).clickable(onClick = felt(then = onClick)), contentAlignment = Alignment.Center) {
-        Icon(ico, color, size, on = on)
-    }
+    QuietIcon(ico, color, size, on, modifier, onClick)
 }
 
 // ---- the navigation: a bar along the foot on a phone, a rail down the side on a tablet ----
@@ -221,7 +219,8 @@ fun SpotNavBar(place: String, onPlace: (String) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Icon(placeIco(p), if (on) Ink.ink else Ink.mid, 24.dp, on = on)
-                Spacer(Modifier.height(4.dp))
+                // the place you're in: a short accent line under it, with haze
+                Box(Modifier.padding(top = 3.dp).width(if (on) 16.dp else 0.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(Ink.accent))
                 BasicText(placeWord(p), style = pixel(11.sp, if (on) Ink.ink else Ink.mid), maxLines = 1)
             }
         }
@@ -237,8 +236,8 @@ fun SpotRail(place: String, onPlace: (String) -> Unit, onSettings: () -> Unit, m
         Spot.places.forEach { p ->
             val on = p == place
             Column(
-                Modifier.padding(vertical = 10.dp).width(Spot.RAIL - 12.dp).clip(RoundedCornerShape(12.dp))
-                    .background(if (on) Ink.plate else Color.Transparent)
+                Modifier.padding(vertical = 10.dp).width(Spot.RAIL - 12.dp)
+                    .then(if (on) Modifier.glass(RoundedCornerShape(14.dp)) else Modifier.clip(RoundedCornerShape(14.dp)))
                     .clickable(onClick = felt { onPlace(p) }).padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -257,10 +256,7 @@ fun SpotRail(place: String, onPlace: (String) -> Unit, onSettings: () -> Unit, m
 /** A pill to choose with (Spotify's chips): lit in the accent when it's the one. */
 @Composable
 fun Chip(word: String, on: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50)).background(if (on) Ink.accent else Ink.plate)
-            .clickable(onClick = felt(then = onClick)).padding(horizontal = 14.dp, vertical = 7.dp),
-    ) { BasicText(word, style = pixel(13.sp, if (on) Color.Black else Ink.ink), maxLines = 1) }
+    GlassPill(word, on, onClick = onClick)
 }
 
 /** A song's cover, rounded a little. */
@@ -314,7 +310,8 @@ fun SpotMini(onOpen: () -> Unit) {
                     val on = s.id in loved
                     IconButton(if (on) Ico.HEART_ON else Ico.HEART, if (on) Ink.accent else Ink.ink, 22.dp) { Loved.toggle(s) }
                 }
-                IconButton(if (n.playing) Ico.PAUSE else Ico.PLAY, Ink.ink, 22.dp) { Playback.toggle() }
+                GlassIcon(if (n.playing) Ico.PAUSE else Ico.PLAY, 18.dp, 40.dp) { Playback.toggle() }
+                Spacer(Modifier.width(4.dp))
             }
             // the progress, a hairline along the foot
             Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(Color.White.copy(alpha = .25f))) {
@@ -369,17 +366,14 @@ fun SeekBar(n: Now) {
 @Composable
 private fun Controls(n: Now) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        IconButton(Ico.SHUFFLE, if (n.shuffle) Ink.accent else Ink.ink, 22.dp) { Playback.shuffle() }
-        IconButton(Ico.PREV, Ink.ink, 30.dp) { Playback.previous() }
-        Box(
-            Modifier.size(68.dp).clip(CircleShape).background(Color.White).clickable(onClick = felt { Playback.toggle() }),
-            contentAlignment = Alignment.Center,
-        ) { Icon(if (n.playing) Ico.PAUSE else Ico.PLAY, Color.Black, 28.dp) }
-        IconButton(Ico.NEXT, Ink.ink, 30.dp) { Playback.next() }
+        GlassIcon(Ico.SHUFFLE, 20.dp, 46.dp, on = n.shuffle) { Playback.shuffle() }
+        GlassIcon(Ico.PREV, 24.dp, 58.dp) { Playback.previous() }
+        GlassPlay(n.playing, 76.dp) { Playback.toggle() }
+        GlassIcon(Ico.NEXT, 24.dp, 58.dp) { Playback.next() }
         Box {
-            IconButton(Ico.REPEAT, if (n.repeat != androidx.media3.common.Player.REPEAT_MODE_OFF) Ink.accent else Ink.ink, 22.dp) { Playback.repeat() }
+            GlassIcon(Ico.REPEAT, 20.dp, 46.dp, on = n.repeat != androidx.media3.common.Player.REPEAT_MODE_OFF) { Playback.repeat() }
             if (n.repeat == androidx.media3.common.Player.REPEAT_MODE_ONE)
-                BasicText("1", style = headline(11.sp, Ink.accent), modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp))
+                BasicText("1", style = headline(10.sp, Ink.accent), modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 5.dp))
         }
     }
 }
@@ -516,6 +510,12 @@ fun HistoryPage(pages: Pages) {
                 BasicText("Recently played", style = headline(30.sp), modifier = Modifier.padding(bottom = 6.dp))
                 BasicText(if (Private.on(ctx)) "Private listening is on: nothing new is kept" else "Songs you played for 30 seconds or more, on this phone",
                     style = pixel(12.sp, Ink.mid), modifier = Modifier.padding(bottom = 12.dp))
+                val all = list.orEmpty().mapNotNull { it.second }.distinctBy { it.id }
+                if (all.isNotEmpty()) Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GlassPlay(false, 56.dp) { Playback.play(all, 0) }
+                    Spacer(Modifier.width(12.dp))
+                    GlassIcon(Ico.SHUFFLE, 20.dp, 46.dp) { Playback.play(all.shuffled(), 0) }
+                }
             }
             if (list == null) item { BasicText("…", style = pixel(14.sp, Ink.mid)) }
             else if (list.isEmpty()) item { BasicText("Nothing yet. Play something for half a minute and it shows up here.", style = pixel(14.sp, Ink.mid)) }
@@ -556,7 +556,7 @@ private fun greeting(): String = when (java.time.LocalTime.now().hour) {
     else -> "Good evening"
 }
 
-/** Home's head (above ink music's own shelves): the greeting, the chips, and the songs you played lately as cards. */
+/** Home's head (above neon coast's own shelves): the greeting, the chips, and the songs you played lately as cards. */
 @Composable
 fun SpotHomeHead(pages: Pages, onPlace: (String) -> Unit) {
     val ctx = LocalContext.current
@@ -574,7 +574,6 @@ fun SpotHomeHead(pages: Pages, onPlace: (String) -> Unit) {
             item { Chip("Music", true) {} }
             item { Chip("Podcasts", false) { pages.open(Page.Place("podcasts")) } }
             item { Chip("Radio", false) { pages.open(Page.Place("radio")) } }
-            item { Chip("Discover", false) { pages.open(Page.Place("ink")) } }
         }
         Spacer(Modifier.height(14.dp))
         if (recent.isNotEmpty()) {
@@ -599,7 +598,7 @@ fun SpotHomeHead(pages: Pages, onPlace: (String) -> Unit) {
             }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText("Recently played", style = headline(22.sp), modifier = Modifier.weight(1f))
-                BasicText("Show all", style = pixel(13.sp, Ink.mid), modifier = Modifier.clickable(onClick = felt { pages.open(Page.History) }).padding(6.dp))
+                GlassPill("Show all") { pages.open(Page.History) }
             }
         }
     }
@@ -654,7 +653,6 @@ fun SpotSearch(pages: Pages, top: Dp, foot: Dp) {
             "New releases" to { pages.open(Page.NewReleases) },
             "Radio" to { pages.open(Page.Place("radio")) },
             "Podcasts" to { pages.open(Page.Place("podcasts")) },
-            "Discover" to { pages.open(Page.Place("ink")) },
             "Moods & genres" to { pages.open(Page.AllMoods) },
         )
         items(doors) { (word, go) -> BrowseCard(word, browseColours[doors.indexOfFirst { it.first == word } % browseColours.size], go) }

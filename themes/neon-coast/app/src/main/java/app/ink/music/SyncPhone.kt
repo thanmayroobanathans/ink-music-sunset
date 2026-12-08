@@ -228,7 +228,7 @@ object SyncPhone {
         // this phone's other devices that listen, for this one to know directly (a TV and a computer then tell each
         // other what they play): each with the key the phone made for the two, and where it was last
         override fun intros(peer: Sync.Peer): JSONArray = JSONArray(kept.peers().filter { it.id != peer.id && ':' in it.at }.map {
-            JSONObject().put("id", it.id).put("name", it.name.removePrefix("ink music on ")).put("key", kept.introKey(peer.id, it.id)).put("at", it.at)
+            JSONObject().put("id", it.id).put("name", it.name.removePrefix("neon coast on ")).put("key", kept.introKey(peer.id, it.id)).put("at", it.at)
         })
 
         // a TV asks for Spotify's sign-in itself (no signing in with a remote): only it gets it, never a computer

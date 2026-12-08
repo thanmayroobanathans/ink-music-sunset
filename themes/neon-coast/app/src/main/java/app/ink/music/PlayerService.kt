@@ -204,7 +204,7 @@ class PlayerService : MediaLibraryService() {
     }
 
     /** What the screens are told through the session's extras: sleep's end, radio, and what's heard. */
-    /** ink music's own equalizer on the player's sound ([Eq]): ten bands through DynamicsProcessing, made again for a new audio session. */
+    /** neon coast's own equalizer on the player's sound ([Eq]): ten bands through DynamicsProcessing, made again for a new audio session. */
     private var eq: android.media.audiofx.DynamicsProcessing? = null
     private var eqSession = 0
     private val bands = Eq.Bands(Eq.TEN, -Eq.RANGE, Eq.RANGE)
@@ -354,7 +354,7 @@ class PlayerService : MediaLibraryService() {
 
     /** Even volume as set, but resting while exact is in effect (a USB DAC there): it changes the bits. */
     private fun levelWanted() = Levelled.on(this) && !Exact.inUse(this)
-    /** Exact's word for a format: ink music's own way to the DAC where it holds one, else Android's bit-perfect path asked. */
+    /** Exact's word for a format: neon coast's own way to the DAC where it holds one, else Android's bit-perfect path asked. */
     private fun exactFor(format: androidx.media3.common.Format): String {
         if (Exact.on(this) && UsbDac.hold(this)?.altFor(format.sampleRate, format.channelCount.coerceAtLeast(1)) != null)
             return "yes ${Heard.bitsOf(format).takeIf { it > 0 } ?: 16}/${Heard.khz(format.sampleRate)}"

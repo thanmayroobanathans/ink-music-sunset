@@ -356,7 +356,7 @@ object TvHub {
      * The TV as the phone lists it: "ink music on" its own name (settings, device). Not the name alone: the TV's own
      * services are announced by it, and Android 14 refuses a second under the same name (the onn, 2026-11-03).
      */
-    val name: String get() = "ink music on " + (app?.let { SyncPhone.deviceName(it) } ?: "this tv").lowercase()
+    val name: String get() = "neon coast on " + (app?.let { SyncPhone.deviceName(it) } ?: "this tv").lowercase()
 
     /** Opened on a TV: paired phones listened for. */
     fun start(c: Context) {
@@ -458,7 +458,7 @@ object TvHub {
             "/now" -> runCatching {
                 val (peer, m) = Sync.unsealed(kept, body) ?: return 403 to "{}"
                 // (the mini player's place shows it, live: no "continue here" card on listen as well)
-                Everywhere.household.put(peer.id, peer.name.removePrefix("ink music on "), m.optJSONObject("now"))
+                Everywhere.household.put(peer.id, peer.name.removePrefix("neon coast on "), m.optJSONObject("now"))
                 SyncPhone.peers.value = kept.peers()   // heard from: in step (settings says how lately)
                 200 to Sync.reply(peer, JSONObject().put("handed", kept.handedAt(peer.id)))
             }.getOrElse { 400 to "{}" }
@@ -554,7 +554,7 @@ fun PairPhone() {
     val at by TvHub.at.collectAsState()
     val said by TvHub.said.collectAsState()
     Column {
-        BasicText("on your phone: ink music, settings, your music, sync with a computer. pick ${TvHub.name.lowercase()}, then type this code there",
+        BasicText("on your phone: neon coast, settings, your music, sync with a computer. pick ${TvHub.name.lowercase()}, then type this code there",
             style = pixel(13.sp, Ink.mid))
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.Bottom) {
@@ -584,7 +584,7 @@ fun TvPhoneSetting() {
         BasicText(if (p.seen == 0L) "linked, not in step yet" else "linked, in step " + ago(tick - p.seen), style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(10.dp))
     }
-    BasicText("this tv: ${TvHub.name.removePrefix("ink music on ")}", style = pixel(13.sp, Ink.mid))
+    BasicText("this tv: ${TvHub.name.removePrefix("neon coast on ")}", style = pixel(13.sp, Ink.mid))
     Spacer(Modifier.height(14.dp))
     if (pairing) PairPhone()
     else Word(if (phones.isEmpty()) "SIGN IN FROM YOUR PHONE" else "LINK ANOTHER PHONE", headline(24.sp), touch = 10.dp) { pairing = true }

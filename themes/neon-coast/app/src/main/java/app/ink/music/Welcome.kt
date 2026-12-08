@@ -332,7 +332,7 @@ private fun Sources(onAllowed: () -> Unit, onNext: () -> Unit) {
             // a TV: signed in from the phone, nothing typed with the remote ([TvHub])
             if (tv) {
                 Source("from your phone", phones.firstOrNull()?.let { "paired with ${it.name.lowercase()}: signed in to what it is" }
-                    ?: "sign this tv in to everything ink music on your phone is", phones.isNotEmpty()) {}
+                    ?: "sign this tv in to everything neon coast on your phone is", phones.isNotEmpty()) {}
                 if (phones.isEmpty()) Box(Modifier.padding(top = 4.dp, bottom = 18.dp)) { PairPhone() }
             }
             if (!tv) Source("this phone", if (phone) "its music files, read" else "the music files on it", phone) {
@@ -350,7 +350,7 @@ private fun Sources(onAllowed: () -> Unit, onNext: () -> Unit) {
                 if (who == null && !tv) Column(Modifier.padding(bottom = 14.dp)) {
                     Word("sign in >", pixel(14.sp), touch = 10.dp) { YouTubeAccount.openSignIn(ctx) }
                     Spacer(Modifier.height(6.dp))
-                    BasicText("if you like: your liked songs, playlists and artists. ink music isn't youtube's own app, " +
+                    BasicText("if you like: your liked songs, playlists and artists. neon coast isn't youtube's own app, " +
                         "and google could, rarely, mind one being used. your sign-in stays on this phone", style = pixel(12.sp, Ink.mid))
                 }
             }
@@ -384,7 +384,7 @@ private fun KnowMe(onNext: () -> Unit) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(bars).navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
         BasicText("DO YOU SCROBBLE?", style = headline(40.sp))
         Spacer(Modifier.height(8.dp))
-        BasicText("your listening on last.fm or listenbrainz, brought in by your name, so ink music knows you from today. " +
+        BasicText("your listening on last.fm or listenbrainz, brought in by your name, so neon coast knows you from today. " +
             "nothing's sent there, and no password", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(26.dp))
         Row {

@@ -171,7 +171,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                     val w = who
                     SettingRow("YOUTUBE MUSIC", w?.name?.lowercase() ?: "sign in", opened, if (w == null) "your playlists, likes and records, from your own account" else null) {
                         if (w == null) {
-                            BasicText("ink music isn't youtube's own app, and google could, rarely, mind one being used. " +
+                            BasicText("neon coast isn't youtube's own app, and google could, rarely, mind one being used. " +
                                 "your sign-in stays on this ${Device.word} and goes only to youtube", style = pixel(12.sp, Ink.mid))
                             Spacer(Modifier.height(10.dp))
                             Word("SIGN IN", headline(40.sp), touch = 10.dp) { YouTubeAccount.openSignIn(ctx) }
@@ -232,7 +232,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                         }
                     }
                 }
-                // the phone's own equalizer, for ink music's sound
+                // the phone's own equalizer, for neon coast's sound
                 val eqOn = remember(opened.name) { Eq.read(ctx).on }
                 SettingRow("EQUALIZER", if (eqOn) "on" else "off", opened, "the ${Device.word}'s bands, and shapes to start from") {
                     Word("open it", pixel(14.sp), touch = 8.dp) { pages.open(Page.Equalizer) }
@@ -253,7 +253,7 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                 // a song going into the next (Crossfade; automix's first half), and reading the mixes' tempos (Tempos)
                 var mode by remember { mutableStateOf(Crossfade.mode(ctx)) }
                 val cross = mode != Crossfade.OFF
-                SettingRow("TRANSITIONS", mode, opened, "how one song turns into the next, everywhere ink music plays") {
+                SettingRow("TRANSITIONS", mode, opened, "how one song turns into the next, everywhere neon coast plays") {
                     // said plainly when it's on but resting (it couldn't be told it wasn't crossfading: exact was on)
                     if (cross && Exact.inUse(ctx)) { BasicText("resting while your usb dac is plugged in: exact is on", style = pixel(12.sp, Ink.ink)); Spacer(Modifier.height(8.dp)) }
                     Pick(listOf(Crossfade.OFF, Crossfade.CROSSFADE, Crossfade.AUTOMIX).map { it to (mode == it) }) { i ->
@@ -282,11 +282,11 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                         var copied by remember { mutableStateOf(false) }
                         Spacer(Modifier.height(6.dp))
                         Word(if (copied) "copied" else "copy what happened", pixel(14.sp, Ink.mid), touch = 8.dp) {
-                            val text = (listOf("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, android ${android.os.Build.VERSION.RELEASE}, ink music ${BuildConfig.VERSION_NAME}, $mode",
+                            val text = (listOf("${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, android ${android.os.Build.VERSION.RELEASE}, neon coast ${BuildConfig.VERSION_NAME}, $mode",
                                 "exact ${if (Exact.on(ctx)) "on" else "off"}${if (Exact.inUse(ctx)) ", a usb dac in (resting)" else ""}",
                                 "decoders: ${Crossfade.decoders()}") +
                                 (Crossfade.history(ctx).ifEmpty { listOf("nothing said: the player hasn't tried a transition") })).joinToString("\n")
-                            ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("ink music transitions", text))
+                            ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("neon coast transitions", text))
                             copied = true
                         }
                     }
@@ -456,35 +456,12 @@ fun SettingsPage(pages: Pages, part: String? = null) {
                         style = pixel(12.sp, Ink.mid),
                     )
                     Spacer(Modifier.height(26.dp))
-                    BasicText("FREE, AND OPEN", style = headline(20.sp))
+                    BasicText("NEON COAST", style = headline(20.sp))
                     Spacer(Modifier.height(6.dp))
-                    BasicText("gpl-3.0. the fonts are archivo black and silkscreen (sil open font license). lyrics from lrclib.net.", style = pixel(12.sp, Ink.mid))
-                    // a coffee, offered once and quietly; not in the play build (Google Play allows no outside donation links)
-                    if (BuildConfig.FLAVOR == "full") {
-                        Spacer(Modifier.height(10.dp))
-                        BasicText("free, always. if ink music makes your day a little better:", style = pixel(12.sp, Ink.mid))
-                        Word("buy us a coffee", pixel(13.sp), touch = 8.dp) {
-                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Coffee.PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        }
-                    }
+                    BasicText("version ${BuildConfig.VERSION_NAME}. free, no accounts of ours, no ads, no tracking. updates arrive inside the app.", style = pixel(12.sp, Ink.mid))
+                    Spacer(Modifier.height(10.dp))
+                    BasicText("open source under gpl-3.0, built from the open neon coast code. lyrics from lrclib.net.", style = pixel(12.sp, Ink.dim))
                     Spacer(Modifier.height(26.dp))
-                }
-
-                Column(Modifier.cascade(2)) {
-                    // the funnel: said once, plainly, never a nag
-                    BasicText("FROM THE MAKERS OF INK", style = headline(20.sp))
-                    Spacer(Modifier.height(6.dp))
-                    BasicText("ink is a launcher for people who listen: your phone as words, your music on your home screen.", style = pixel(12.sp, Ink.mid))
-                    Spacer(Modifier.height(8.dp))
-                    Word("ink on google play", pixel(13.sp), touch = 8.dp) {
-                        runCatching {
-                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=app.ink.launcher")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Word("inkhome.app", pixel(13.sp, Ink.mid), touch = 8.dp) {
-                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://inkhome.app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }
                 }
             }
         }
@@ -573,7 +550,7 @@ fun SignIn() {
                 Server.SignIn.OK -> { password = ""; null }
                 Server.SignIn.WRONG -> "that name and password weren't right"
                 Server.SignIn.UNREACHABLE ->
-                    if (!Server.localAllowed(ctx)) "ink music needs to reach devices on your wifi to find your server. tap sign in again to allow it"
+                    if (!Server.localAllowed(ctx)) "neon coast needs to reach devices on your wifi to find your server. tap sign in again to allow it"
                     else "couldn't reach it. is the address right, and the ${Device.word} on the same wifi?"
                 Server.SignIn.NOT_A_SERVER -> "something answered, but not a subsonic server"
             }
@@ -772,7 +749,7 @@ private fun ComputerSetting(pages: Pages, head: Boolean = true) {
     val scope = rememberCoroutineScope()
     if (head) { BasicText("YOUR COMPUTER", style = headline(32.sp)); Spacer(Modifier.height(6.dp)) }
     if (peers.isEmpty() && waiting.isEmpty()) {
-        BasicText("ink music on a computer (mac, windows, linux) signed in to what this phone is, and the two kept in step on your wifi. " +
+        BasicText("neon coast on a computer (mac, windows, linux) signed in to what this phone is, and the two kept in step on your wifi. " +
             "on the computer: settings, your phone, pair your phone; then here", style = pixel(12.sp, Ink.mid))
         Spacer(Modifier.height(10.dp))
         Word("SYNC WITH A COMPUTER", headline(28.sp), touch = 10.dp) { pages.open(Page.HandOver) }

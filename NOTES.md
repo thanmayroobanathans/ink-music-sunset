@@ -1,3 +1,7 @@
+- Album covers shown as they are, sharp: no more pixel dots or tiles
+- New buttons: glass controls with a lit edge, a glowing green play button, and a springy press
+- Genres and moods get a new page: play a station, then playlists as cards
+- Cut down: the ink-only extras are gone (ink mapped, your year, smart playlists, made by ink, coffee links); Recently played sits in Your Library
 - A new look, Spotify-style: Home, Search and Your Library along the bottom (a side rail on tablets), a rounded mini player in the song's colour, and a new Now Playing screen (tap ••• for lyrics, the queue and the sound)
 - Recently played: every song you've listened to, by day (the clock icon on Home, Search or Your Library)
 - Tablets turn sideways and lay out wide

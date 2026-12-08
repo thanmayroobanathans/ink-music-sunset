@@ -26,7 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** A newer ink music: its version, what's new in it (the changelog's lines), where its APK is. */
+/** A newer neon coast: its version, what's new in it (the changelog's lines), where its APK is. */
 data class Update(val version: String, val notes: List<String>, val apk: String, val name: String, val sums: String?, val size: Long)
 
 /** Where taking an update is: offered, coming down (how much of it), with the phone's installer, or failed (why). */

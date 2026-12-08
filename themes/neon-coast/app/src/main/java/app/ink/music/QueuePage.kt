@@ -205,7 +205,7 @@ fun RemoteQueuePage(r: Everywhere.Remote, onClose: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 BasicText("UP NEXT", style = headline(40.sp))
                 Spacer(Modifier.height(6.dp))
-                BasicText("${r.songs.size} songs   on ${r.where.removePrefix("ink music on ")}", style = pixel(12.sp, Ink.mid))
+                BasicText("${r.songs.size} songs   on ${r.where.removePrefix("neon coast on ")}", style = pixel(12.sp, Ink.mid))
             }
             CloseArrow(onClick = onClose)
         }

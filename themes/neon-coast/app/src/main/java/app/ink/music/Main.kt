@@ -560,7 +560,7 @@ private fun App() {
                         Page.Import -> ImportPage(pages)
                         Page.Equalizer -> EqualizerPage(pages)
                         Page.HandOver -> HandOverPage(pages)
-                        is Page.Mood -> MoodPage(p.mood, pages)
+                        is Page.Mood -> if (Device.tv) MoodPage(p.mood, pages) else SpotMoodPage(p.mood, pages)
                         is Page.Festival -> FestivalPage(p.name, pages)
                         is Page.Show -> ShowPage(p.feed, p.first, pages)
                         is Page.SettingsPart -> if (p.part == "look") LookPage(pages) else SettingsPage(pages, p.part)
@@ -908,15 +908,13 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                         if (lovedIds.isNotEmpty()) ListRow("loved", "${lovedIds.size} ${if (lovedIds.size == 1) "song" else "songs"}", heart = true) { pages.open(Page.Loved) }
                         // yours, on the phone (the editions', 2026-11-21): made here, no sign-in
                         if (!tv) MineRows(pages)
-                        if (!tv) ListRow("your year", minutes?.let { if (it > 0) "%,d minutes so far".format(it) else "starts now" } ?: "") { pages.open(Page.Year) }
-                        if (!tv) ListRow("ink mapped", if (Mapped.SOON) "coming soon" else "your listening as land, these days") { pages.open(Page.Mapped) }
+                        if (!tv) ListRow("recently played", "everything you've heard, newest first") { pages.open(Page.History) }
                         // what's on the phone to play with no signal (your server's, YouTube's)
                         val keptIds by Offline.kept.collectAsState()
                         if (keptIds.isNotEmpty()) ListRow("kept on this phone", "${keptIds.size} ${if (keptIds.size == 1) "song" else "songs"}, offline") { pages.open(Page.Kept) }
                         val fromSets by FromSets.songs.collectAsState()
                         if (fromSets.isNotEmpty()) ListRow("from dj sets", "${fromSets.size} ${if (fromSets.size == 1) "song" else "songs"}, heard in the sets you played") { pages.open(Page.FromSets) }
                         // lists that fill themselves from rules (SmartLists), and a new one
-                        SmartRows(pages)
                         Spacer(Modifier.height(10.dp))
                         if (account != null) { BasicText("on your server", style = pixel(12.sp, Ink.mid)); NewPlaylist(null) {}; Spacer(Modifier.height(10.dp)) }
                     }
@@ -1023,7 +1021,7 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
                 // the pointers, a tap away from what they say
                 Hints.LOOK -> Typed("make it yours: settings, the look", pixel(12.sp, Ink.mid), hint.clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { Hints.did(Hints.LOOK); pages.open(Page.SettingsPart("look")) }))
-                Hints.COMPUTER -> Typed("ink music for your computer, in step with this one", pixel(12.sp, Ink.mid), hint.clickable(remember { MutableInteractionSource() }, indication = null,
+                Hints.COMPUTER -> Typed("neon coast for your computer, in step with this one", pixel(12.sp, Ink.mid), hint.clickable(remember { MutableInteractionSource() }, indication = null,
                     onClick = felt { Hints.did(Hints.COMPUTER); pages.open(Page.HandOver) }))
             }
         }
@@ -1059,23 +1057,12 @@ private fun LibraryPage(pages: Pages, backHome: Boolean = false, onPlayer: () ->
             Spacer(Modifier.height(24.dp))
             Word("safehouse (settings)", pixel(14.sp, Ink.mid), Modifier.arrive(tabs.size, menu), touch = 8.dp) { menu = false; pages.open(Page.Settings) }
             Word("your year", pixel(14.sp, Ink.mid), Modifier.arrive(tabs.size + 1, menu), touch = 8.dp) { menu = false; pages.open(Page.Year) }
-            Word("ink mapped", pixel(14.sp, Ink.mid), Modifier.arrive(tabs.size + 2, menu), touch = 8.dp) { menu = false; pages.open(Page.Mapped) }
             // pairing a computer a tap from anywhere, not deep in settings; once one's paired, its name opens its setting
             if (!tv) {
                 val peers by SyncPhone.peers.collectAsState()
                 Word(if (peers.isEmpty()) "pair a computer" else "your computer", pixel(14.sp, Ink.mid), Modifier.arrive(tabs.size + 3, menu), touch = 8.dp) {
                     menu = false; pages.open(if (peers.isEmpty()) Page.HandOver else Page.SettingsPart("music"))
                 }
-            }
-            // made by ink, its heart (it beats; seven taps and hearts float up), ink its website: the quiet funnel
-            Row(Modifier.arrive(tabs.size + 4, menu).padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                val ctx = LocalContext.current
-                BasicText("made by ", style = pixel(12.sp, Ink.dim))
-                Word("ink", pixel(12.sp, Ink.mid), touch = 8.dp) {
-                    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://inkhome.app")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }
-                Spacer(Modifier.width(8.dp))
-                InkHeart(Ink.dim)
             }
         }
     }
@@ -2168,9 +2155,9 @@ private fun WeeklyPage(number: Int, pages: Pages) {
                 Row {
                     Word("play", pixel(14.sp), Modifier.padding(end = 26.dp).tvFirst(), touch = 8.dp) { Playback.play(w.songs, 0) }
                     Word("shuffle", pixel(14.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) { Playback.play(w.songs.shuffled(), 0) }
-                    MixWord("ink weekly $number", w.songs)
+                    MixWord("weekly mix $number", w.songs)
                 }
-                MixProgress("ink weekly $number")
+                MixProgress("weekly mix $number")
                 Spacer(Modifier.height(14.dp))
             }
         }}
@@ -2420,7 +2407,8 @@ fun Dithered(photo: Song, modifier: Modifier, px: Int = 1080, print: Print = Pri
     // covers set to clear (settings, the look; 2026-11-17, Bronson: for whoever wants no dither, tiles or blur at all):
     // the picture as it is, wherever a print was only the look's; not where a setting of its own chose it (`own`: 1-bit
     // mode, an artist page's dithered)
-    if (!own && CoverPrint.on.collectAsState().value == Print.CLEAR) return AsItIs(photo, modifier, px)
+    // Neon Coast: covers are always shown as they are, never as dots or tiles
+    if (!OneBit.on.value) return AsItIs(photo, modifier, px)
     // the grain look is a picture, not dots: drawn apart
     if (print == Print.GRAIN) return Grainy(photo, modifier, px)
     // clear: the cover as it is
@@ -3019,7 +3007,7 @@ private fun TubeListPage(pl: TubeList, pages: Pages) {
             val scope = rememberCoroutineScope()
             Row(Modifier.padding(top = 10.dp)) {
                 val off = pl.id in hidden
-                Word(if (off) "show in ink music" else "hide", pixel(12.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) {
+                Word(if (off) "show in neon coast" else "hide", pixel(12.sp, Ink.mid), Modifier.padding(end = 26.dp), touch = 8.dp) {
                     HiddenLists.set(pl.id, !off); if (!off) pages.back()
                 }
                 if (mine) Word(if (sure) "delete it from youtube" else "delete from youtube", pixel(12.sp, if (sure) Ink.ink else Ink.mid), touch = 8.dp) {
@@ -3620,15 +3608,6 @@ private fun ListsTiles(pages: Pages, pad: PaddingValues, minutes: Long?) {
             ListTile(m.name, "playlist   ${m.entries.size} ${if (m.entries.size == 1) "song" else "songs"}", { pages.open(Page.Mine(m.id)) }) { MineCover(m, Modifier.fillMaxSize()) }
         }
         // (not on a TV: your year's a phone's thing, 2026-11-10)
-        if (!Device.tv) item(key = "year") {
-            ListTile("your year", minutes?.let { if (it > 0) "%,d minutes so far".format(it) else "starts now" } ?: "", { pages.open(Page.Year) }) {
-                YearArt(minutes ?: 0)
-            }
-        }
-        // ink mapped beside it: your listening as land (2026-11-11)
-        if (!Device.tv) item(key = "mapped") {
-            ListTile("ink mapped", if (Mapped.SOON) "coming soon" else "your listening as land", { pages.open(Page.Mapped) }) { MappedArt() }
-        }
         if (kept.isNotEmpty()) item(key = "kept") {
             ListTile("kept on this phone", "${kept.size} ${if (kept.size == 1) "song" else "songs"}, offline", { pages.open(Page.Kept) }) { Mosaic(kept, "kept") }
         }

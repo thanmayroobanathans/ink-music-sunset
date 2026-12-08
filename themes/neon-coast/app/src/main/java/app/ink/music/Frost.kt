@@ -31,7 +31,7 @@ val LocalFoot = compositionLocalOf { 0.dp }
  * dim word (35%) showed through it twice, brighter, cut off sharp at the strip's edge (2026-10-29, up next).
  */
 /** The blur where content meets a bar (4 dp till 2026-10-27, when it was wanted barely noticed). */
-private val EDGE = 7.dp   // NEON COAST: frosted glass (1.5 dp in ink music)
+private val EDGE = 7.dp   // NEON COAST: frosted glass (1.5 dp in neon coast)
 
 /** How the blur comes on across the strip: cubed, so it's nearly nothing till the bar. */
 private val FEATHER = Easing { it * it * it }

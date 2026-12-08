@@ -86,7 +86,7 @@ fun pixel(size: TextUnit, color: Color = Ink.ink) = TextStyle(
     fontFamily = Pixel, fontSize = readable(size), color = color, lineHeight = 1.35.em,
 )
 
-/** Plain names for the places (the keys stay ink music's own). */
+/** Plain names for the places (the keys stay neon coast's own). */
 fun placeName(key: String): String = when (key) {
     "listen" -> "home"
     "ink" -> "discover"

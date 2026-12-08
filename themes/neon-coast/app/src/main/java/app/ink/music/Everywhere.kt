@@ -127,7 +127,7 @@ object Everywhere {
 
     private var watching: Job? = null
 
-    /** ink music opened on a phone: in step with what plays elsewhere, each change heard as it happens. */
+    /** neon coast opened on a phone: in step with what plays elsewhere, each change heard as it happens. */
     fun watch() {
         val c = app ?: return
         if (isTv(c) || watching?.isActive == true) return
@@ -141,7 +141,7 @@ object Everywhere {
         }
     }
 
-    /** ink music closed: no more waiting (its own player still tells the others, [Live]). */
+    /** neon coast closed: no more waiting (its own player still tells the others, [Live]). */
     fun unwatch() { watching?.cancel(); watching = null }
 
     private suspend fun watchOne(p: Sync.Peer) {
@@ -286,7 +286,7 @@ fun RemotePlayerPage(r: Everywhere.Remote, onClose: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     BasicText(if (r.playing) "playing on" else "paused on", style = pixel(12.sp, Ink.mid))
                     Spacer(Modifier.height(2.dp))
-                    BasicText(r.where.removePrefix("ink music on ").uppercase(), style = headline(if (tv) 40.sp else 34.sp),
+                    BasicText(r.where.removePrefix("neon coast on ").uppercase(), style = headline(if (tv) 40.sp else 34.sp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 CloseArrow(onClick = onClose)

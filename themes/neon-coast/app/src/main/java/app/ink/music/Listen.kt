@@ -79,7 +79,7 @@ val LISTEN_SHELVES = listOf("fromYours", "monday", "friday", "videos", "tuner", 
     "onRepeat", "fresh", "forgotten", "uploads", "tubeLists", "tubeArtists", "tubeRecords", "records", "newest", "yours")
 
 object Listen {
-    /** Each time ink music is opened again after a while: the shelves' order is made anew for it. */
+    /** Each time neon coast is opened again after a while: the shelves' order is made anew for it. */
     var visit by androidx.compose.runtime.mutableStateOf(0)
     /** When the listen page was first shown this run (its shelves cascade only then). */
     var shownAt = 0L
@@ -548,7 +548,7 @@ fun InkRadioPage(pages: Pages) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = top + 14.dp, bottom = LocalFoot.current + 24.dp),
     ) {
         item {
-            BasicText("INK RADIO", style = headline(44.sp))
+            BasicText("RADIO", style = headline(44.sp))
             Spacer(Modifier.height(8.dp))
             BasicText("${all.size} stations chosen by hand: independent, listener-powered and community radio, from seattle to tbilisi",
                 style = pixel(12.sp, Ink.mid))
@@ -599,13 +599,13 @@ private fun KeptShelf(records: List<Album>, label: String, pages: Pages) {
     Spacer(Modifier.height(10.dp))
 }
 
-/** A year of ink music (or more), on the day: the first song you played here, to play again. */
+/** A year of neon coast (or more), on the day: the first song you played here, to play again. */
 @Composable
 private fun Anniversary(f: History.Heard) {
     val years = Eggs.anniversary(f.at)
     val song = remember(f) { Library.song(f.id) ?: Library.songs.value.firstOrNull { it.title.equals(f.title, true) && it.artist.equals(f.artist, true) } }
     val day = remember(f) { java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(f.at)).lowercase() }
-    Heading(if (years == 1) "a year of ink music" else "$years years of ink music", "the first song you played here, $day")
+    Heading(if (years == 1) "a year of neon coast" else "$years years of neon coast", "the first song you played here, $day")
     Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         CoverOf(song, f.album.ifEmpty { f.title }, Modifier.size(80.dp))
         Spacer(Modifier.width(14.dp))
@@ -770,7 +770,7 @@ fun TvListenPage(pages: Pages, state: LazyListState) {
             }
         }
         if (ink.isNotEmpty()) item(key = "radio") {
-            Row("ink radio") {
+            Row("radio") {
                 itemsIndexed(ink, key = { _, st -> "i" + st.song.id }) { i, st ->
                     val on = now?.song?.id == st.song.id
                     Column(Modifier.width(TV_TILE).clickable(remember { MutableInteractionSource() }, indication = null,
@@ -808,7 +808,7 @@ private fun KnowMeCard(shut: () -> Unit) {
     var said by remember { mutableStateOf<String?>(null) }
     BasicText("DO YOU SCROBBLE?", style = headline(22.sp))
     Spacer(Modifier.height(6.dp))
-    BasicText("your listening on last.fm or listenbrainz, brought in by your name, so ink music knows you from today. nothing's sent, no password",
+    BasicText("your listening on last.fm or listenbrainz, brought in by your name, so neon coast knows you from today. nothing's sent, no password",
         style = pixel(12.sp, Ink.mid))
     Spacer(Modifier.height(10.dp))
     Row {

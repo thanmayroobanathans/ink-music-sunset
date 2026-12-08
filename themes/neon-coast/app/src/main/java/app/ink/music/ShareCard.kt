@@ -147,7 +147,7 @@ object ShareCard {
                 typeface = archivo; textSize = size; this.color = color.toArgb(); letterSpacing = -0.02f
             }
             val side = (W - 2 * M).toInt()
-            c.drawText("ink music", M, 250f, pixel(30f))
+            c.drawText("neon coast", M, 250f, pixel(30f))
             c.drawText("MY INK, MAPPED", M, 370f, headline(72f))
             // the map, its highest named on black tabs beside their summits' dots
             val top = 430f
@@ -274,7 +274,7 @@ object ShareCard {
             typeface = archivo; textSize = size; this.color = color.toArgb(); letterSpacing = -0.02f
         }
         val side = (W - 2 * M).toInt()
-        c.drawText("ink music", M, 250f, pixel(30f))
+        c.drawText("neon coast", M, 250f, pixel(30f))
         c.drawText("MY YEAR", M, 380f, headline(64f, Ink.mid))
         c.drawText(y.year.toString(), M, 640f, headline(300f))
         c.drawText("%,d".format(y.minutes), M, 820f, headline(140f))
@@ -328,7 +328,7 @@ object ShareCard {
         }
 
         // the top: ink music, quietly (below where a story's own bar sits)
-        c.drawText("ink music", M, 250f, pixel(30f, Ink.mid))
+        c.drawText("neon coast", M, 250f, pixel(30f, Ink.mid))
 
         // the cover, the line on its top edge, the times over it
         val side = W - 2 * M
