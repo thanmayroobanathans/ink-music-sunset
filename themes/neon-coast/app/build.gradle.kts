@@ -33,8 +33,8 @@ android {
         buildConfigField("String", "LASTFM_KEY", "\"${release?.getProperty("lastfmKey").orEmpty()}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${release?.getProperty("lastfmSecret").orEmpty()}\"")
         // -Pfdroid: F-Droid's build, which F-Droid keeps up to date itself: no looking at GitHub for a new version
-        // off in the sunset build: GitHub's updates are the official build, which would replace this one's look
-        buildConfigField("boolean", "UPDATER", "false")
+        // on: the updater reads this edition's own releases (update.json beside its APK), never ink music's
+        buildConfigField("boolean", "UPDATER", "${!project.hasProperty("fdroid")}")
     }
 
     // the key only where it's kept (Fedora); Windows' keystore.properties holds Last.fm's alone, its builds signed as debug ones

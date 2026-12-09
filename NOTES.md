@@ -1,3 +1,4 @@
+- Updates really arrive now: the app looks for a new version every time it opens and every few hours, and puts it in by itself
 - Album covers shown as they are, sharp: no more pixel dots or tiles
 - New buttons: glass controls with a lit edge, a glowing green play button, and a springy press
 - Genres and moods get a new page: play a station, then playlists as cards
